@@ -1,5 +1,7 @@
 #include "Window.h"
 
+RGBQUAD rgbquad[1];
+
 LRESULT Window::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam){
     switch (uMsg)
     {
@@ -60,6 +62,7 @@ LRESULT Window::HandleMessage(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam
                 buffer, &bitmapInfo,
                 DIB_RGB_COLORS, SRCCOPY);
 
+            std::cout << buffer << " " << width << " " << height << "\n";
             ReleaseDC(hwnd, hdc);
             EndPaint(hwnd, &ps);
         }
@@ -97,7 +100,7 @@ Window::Window(std::string name, int width, int height){
     this->name = name;
 
     close = false;
-    buffer = nullptr;
+    buffer = new UINT32[1920 * 1080];
     Reset(width, height);
     
     HINSTANCE hInstance = GetModuleHandle(nullptr);
@@ -134,13 +137,9 @@ void Window::Reset(int width, int height){
     this->width = width;
     this->height = height;
 
-    if(buffer){
-        delete buffer;
-        buffer = nullptr;
-    }
-
     std::cout << "REALLOCATING\n";
-    buffer = new UINT32[this->width * this->height];
+
+    bitmapInfo.bmiColors[0] = RGBQUAD();
 
     bitmapInfo.bmiHeader.biSize = sizeof(BITMAPINFO);
     bitmapInfo.bmiHeader.biWidth = width;
@@ -148,6 +147,8 @@ void Window::Reset(int width, int height){
     bitmapInfo.bmiHeader.biPlanes = 1;
     bitmapInfo.bmiHeader.biBitCount = 32;
     bitmapInfo.bmiHeader.biCompression = BI_RGB;
+
+    std::cout << "RESET!!!\n";
 }
 
 void Window::DrawAt(int x, int y, int r, int g, int b){
