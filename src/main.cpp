@@ -1,46 +1,71 @@
 #include <iostream>
 #include <chrono>
 
-#include "Window.h"
 #include "vec.h"
 #include "nes.h"
 #include "Perlin.h"
 
+#include <array>
+#include <cstdint>
+
+#include <array>
+#include <cstdint>
+
+constexpr std::array<std::uint8_t, 19> kBench6502 = {
+    0xA9, 0xFF, // LDA #$FF   (outer counter = 255)
+    0x85, 0x00, // STA $00
+    0xA0, 0xFF, // LDY #$FF   (middle counter = 255)
+    0xA2, 0xFF, // LDX #$FF   (inner counter = 255)
+    0xCA,       // DEX
+    0xD0, 0xFD, // BNE -$03   (back to DEX)
+    0x88,       // DEY
+    0xD0, 0xF8, // BNE -$08   (back to LDX #$FF)
+    0xC6, 0x00, // DEC $00
+    0xD0, 0xF2, // BNE -$0E   (back to LDY #$FF)
+    0x00,       // BRK
+};
+
+
 int main(){
     std::cout << "Hello NES!\n";
 
-    Window* pWindow = new Window("Something", 1280, 720);
 
     auto start = std::chrono::high_resolution_clock::now();
     
-    iPoint p;
+    constexpr double kInstructions = 33358847.0;
+    constexpr double kCycles = 83299834.0;
+
     Perlin noise;
 
     nes::Memory mem;
-    mem[0x0] = 0x69;
-    mem[0x1] = 0x5; // ADC #5
-
-    mem[0x2] = 0x65;
-    mem[0x3] = 0x5; // ADC (5)
-
-    mem[0x4] = 0x75;
-    mem[0x5] = 0x5; // ADC (5)
-
-    mem[0x6] = 0x6D;
-    mem[0x7] = 0x5;
-    mem[0x8] = 0x0;    // ADC (5)
-
-    mem[0x9] = 0x7D;
-    mem[0xA] = 0x5;
-    mem[0xB] = 0x0;
+    for(int i = 0; i < kBench6502.size(); i++){
+        mem[i] = kBench6502[i];
+    }
 
     nes::cpu processor(&mem);
 
+    mem[0xF000] = 0;
     processor.PowerUp();
 
-    for(int i = 0; i < 2000; i++) {
+
+    auto t0 = std::chrono::steady_clock::now();
+    for(int i = 0; !processor.Halted(); i++) {
         processor.Tick();
+        // if(mem[0xF000] != 0){
+        //     std::putchar(mem[0xF000]);
+        //     mem[0xF000] = 0;
+        // }
+
     }
+
+    auto t1 = std::chrono::steady_clock::now();
+
+    double secs = std::chrono::duration<double>(t1 - t0).count();
+    double mips = (kInstructions / secs) / 1e6;
+    double mhz  = (kCycles / secs) / 1e6;
+
+    std::printf("Time: %.4f s | %.2f MIPS | %.2f effective MHz (%.1fx NES)\n",
+                secs, mips, mhz, mhz / 1.789773);
 
     // std::cout << "Render start!\n";
 

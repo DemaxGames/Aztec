@@ -11,7 +11,7 @@ public:
     const unsigned char& operator[](size_t addr) const;
 
 private:
-    unsigned char mem[16 * 1024];
+    unsigned char mem[0xffff];
 };
 
 }

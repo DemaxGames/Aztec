@@ -1,17 +1,24 @@
-#include "CPU.h"
+#include "cpu.h"
 #include "isa.h"
 #include <iostream>
 
+
 namespace nes{
+    void HLT(cpu *pCpu){
+        pCpu->halted = true;
+    }
 
     cpu::cpu(Memory* pMem){
         this->pMem = pMem;
+        for(int i = 0; i < functionTable.size(); i++){
+            if(mapTable.contains(i)) functionTable[i] = mapTable[i];
+            else functionTable[i] = HLT;
+        }
     }
 
     cpu::~cpu(){
 
     }
-
 
     void cpu::PowerUp(){
         accumulator = 0;
@@ -25,6 +32,7 @@ namespace nes{
         SetFlag(flags::Decimal, false);
         SetFlag(flags::Overflow, false);
         SetFlag(flags::Negative, false);
+        halted = false;
     }
 
     void cpu::PowerDown(){
@@ -64,13 +72,22 @@ namespace nes{
     }
 
     void cpu::Execute(){
-        if(functionTable.contains(opcode)){
+        if(true){
             (functionTable[opcode])(this);
-            std::cout << "PC: " << std::hex << programCounter << " AC: " << std::hex << (uint16_t)accumulator << "\n";
+#ifdef DEBUG
+            std::cout << "PC: " << std::hex << programCounter 
+            << " AC: " << std::hex << (uint16_t)accumulator 
+            << " X: " << std::hex << (uint16_t)x 
+            << " Y: " << std::hex << (uint16_t)y
+            << "\n";
+#endif
         } else {
-            std::cout << "Invalid Opcode :" << std::hex << opcode << "\n";
+            std::cout << "Invalid Opcode : 0x" << std::hex << (uint16_t)opcode << "\n";
+            halted = true;
         }
     }
 
-
+    bool cpu::Halted(){
+        return halted;
+    }
 }

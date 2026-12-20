@@ -26,6 +26,7 @@ public:
     void Reset();
     void Tick();
     bool GetFlag(flags flag);
+    bool Halted();
 
     bool power;
 
@@ -36,6 +37,7 @@ public:
     uint8_t x;
     uint8_t y;
 
+    bool halted;
     uint8_t opcode;
     
     size_t ticks;
